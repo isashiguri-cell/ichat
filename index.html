@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iChat — Мессенджер</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- ЭКРАН ВХОДА И РЕГИСТРАЦИИ -->
+    <div id="auth-screen">
+        <div class="brand-logo">iChat</div>
+        <div class="tabs">
+            <div class="tab active" id="tab-login" onclick="switchMode('login')">Вход</div>
+            <div class="tab" id="tab-reg" onclick="switchMode('register')">Регистрация</div>
+        </div>
+        <div class="field" id="display-name-field" style="display: none;">
+            <label>Отображаемое имя</label>
+            <div class="input-box"><input type="text" id="display-name" placeholder="Например: Алексей"></div>
+        </div>
+        <div class="field">
+            <label>Уникальный юзернейм</label>
+            <div class="input-box">
+                <span>@</span>
+                <input type="text" id="username" placeholder="alex_dev" oninput="checkUsernameLive(this.value, 'reg-username-status')">
+            </div>
+            <div class="status-hint" id="reg-username-status"></div>
+        </div>
+        <div class="field">
+            <label>Пароль</label>
+            <div class="input-box"><input type="password" id="password" placeholder="••••••"></div>
+        </div>
+
+        <div style="display: none;" aria-hidden="true">
+            <input type="text" id="website-trap" tabindex="-1" autocomplete="off">
+        </div>
+
+        <div class="field" id="captcha-field" style="display: none;">
+            <label id="captcha-question">Загрузка примера...</label>
+            <div class="input-box">
+                <input type="text" id="captcha-answer" placeholder="Ваш ответ">
+                <span style="cursor: pointer; padding-left: 8px;" onclick="loadCaptcha()" title="Обновить пример">🔄</span>
+            </div>
+        </div>
+
+        <button class="primary-btn" id="submit-btn" onclick="submitAuth()">Войти в iChat</button>
+        <div id="error-msg"></div>
+    </div>
+
+    <!-- ОСНОВНОЙ ИНТЕРФЕЙС iChat -->
+    <div id="app-screen">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="profile-box" onclick="openSettings('profile')">
+                    <div class="avatar" id="my-avatar">U</div>
+                    <div class="my-profile-info">
+                        <div class="my-profile" id="my-profile-label">User</div>
+                        <div class="my-sub" id="my-username-label">@user</div>
+                    </div>
+                </div>
+                <button class="icon-btn" onclick="openSettings('profile')" title="Настройки iChat">⚙️</button>
+            </div>
+            <div class="search-box">
+                <input type="text" id="search-input" placeholder="Поиск в iChat по @username..." oninput="handleSearch()">
+            </div>
+            <div class="chat-list" id="chat-list"></div>
+        </div>
+
+        <div class="chat-area">
+            <div class="chat-header">
+                <div class="chat-header-info">
+                    <h3 id="active-chat-title">Общий чат iChat</h3>
+                    <span id="active-chat-sub">Все участники сервера</span>
+                </div>
+            </div>
+            <div id="messages"></div>
+
+            <!-- Плашка заморозки аккаунта -->
+            <div id="frozen-banner" style="display: none;">
+                ❄️ Ваш аккаунт заморожен администратором. Вы можете читать чаты, но отправка сообщений отключена.
+            </div>
+
+            <form class="chat-input" id="chat-input-form" onsubmit="sendMessage(event)">
+                <button type="button" class="attach-btn" onclick="document.getElementById('image-input').click()" title="Отправить картинку">📎</button>
+                <input type="file" id="image-input" accept="image/*" style="display: none;" onchange="sendImage(event)">
+                <input type="text" id="message-input" placeholder="Написать сообщение..." autocomplete="off">
+                <button type="submit">Отправить</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО НАСТРОЕК -->
+    <div id="settings-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-window">
+            <div class="modal-header">
+                <h3>Настройки iChat</h3>
+                <button class="close-btn" onclick="closeSettings()">✖</button>
+            </div>
+            <div class="modal-tabs">
+                <button class="m-tab active" id="mtab-profile" onclick="switchSettingsTab('profile')">👤 Профиль</button>
+                <button class="m-tab" id="mtab-custom" onclick="switchSettingsTab('custom')">🎨 Оформление</button>
+                <button class="m-tab" id="mtab-admin" style="display: none;" onclick="switchSettingsTab('admin')">🛡️ Админ-панель</button>
+            </div>
+
+            <!-- Вкладка 1: Профиль -->
+            <div class="modal-body" id="tab-body-profile">
+                <div class="avatar-upload-row">
+                    <div class="avatar large" id="settings-avatar">U</div>
+                    <div>
+                        <button class="secondary-btn" onclick="document.getElementById('avatar-input').click()">Сменить фото профиля</button>
+                        <input type="file" id="avatar-input" accept="image/*" style="display: none;" onchange="uploadAvatar(event)">
+                        <div class="hint-small">JPG, PNG или GIF до 5 МБ</div>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Отображаемое имя</label>
+                    <div class="input-box"><input type="text" id="set-display-name"></div>
+                </div>
+                <div class="field">
+                    <label>Ваш @username</label>
+                    <div class="input-box">
+                        <span>@</span>
+                        <input type="text" id="set-username" oninput="checkUsernameLive(this.value, 'set-username-status')">
+                    </div>
+                    <div class="status-hint" id="set-username-status"></div>
+                </div>
+                <button class="primary-btn" onclick="saveProfile()">Сохранить профиль</button>
+                <div id="profile-msg" class="status-hint"></div>
+                <hr class="divider">
+                <button class="danger-btn" onclick="location.reload()">Выйти из аккаунта</button>
+            </div>
+
+            <!-- Вкладка 2: Кастомизация -->
+            <div class="modal-body" id="tab-body-custom" style="display: none;">
+                <div class="field">
+                    <label>Шрифт приложения</label>
+                    <select id="font-select" class="styled-select" onchange="applyCustomSettings()">
+                        <option value="'Segoe UI', sans-serif">Стандартный (Segoe UI)</option>
+                        <option value="'Trebuchet MS', sans-serif">Современный округлый (Trebuchet)</option>
+                        <option value="'Consolas', 'Courier New', monospace">Кодерский моноширинный (Consolas)</option>
+                        <option value="'Georgia', serif">Классический книжный (Georgia)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Размер текста сообщений</label>
+                    <select id="size-select" class="styled-select" onchange="applyCustomSettings()">
+                        <option value="13px">Мелкий (13px)</option>
+                        <option value="15px" selected>Обычный (15px)</option>
+                        <option value="17px">Крупный (17px)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Акцентный цвет интерфейса</label>
+                    <div class="color-picks">
+                        <div class="color-dot" style="background: #89b4fa;" onclick="setAccent('#89b4fa')"></div>
+                        <div class="color-dot" style="background: #cba6f7;" onclick="setAccent('#cba6f7')"></div>
+                        <div class="color-dot" style="background: #a6e3a1;" onclick="setAccent('#a6e3a1')"></div>
+                        <div class="color-dot" style="background: #fab387;" onclick="setAccent('#fab387')"></div>
+                        <div class="color-dot" style="background: #f38ba8;" onclick="setAccent('#f38ba8')"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Вкладка 3: Админ-панель -->
+            <div class="modal-body" id="tab-body-admin" style="display: none;">
+                <h4>Пользователи iChat</h4>
+                <div id="admin-users-list" class="admin-list"></div>
+                <h4 style="margin-top: 15px;">Заблокированные IP-адреса</h4>
+                <div id="admin-ips-list" class="admin-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

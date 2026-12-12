@@ -1,0 +1,117 @@
+:root {
+    --app-font: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    --msg-size: 15px;
+    --accent: #89b4fa;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--app-font); }
+body { background-color: #11111b; color: #cdd6f4; display: flex; justify-content: center; align-items: center; height: 100vh; }
+
+/* Экран входа и регистрации */
+#auth-screen { background: #1e1e2e; padding: 30px; border-radius: 16px; width: 100%; max-width: 400px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+.brand-logo { text-align: center; font-size: 28px; font-weight: 800; color: var(--accent); margin-bottom: 18px; letter-spacing: 1px; }
+.tabs { display: flex; margin-bottom: 20px; border-bottom: 1px solid #313244; }
+.tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; color: #a6adc8; font-weight: bold; }
+.tab.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
+
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 13px; color: #a6adc8; margin-bottom: 5px; }
+.input-box { display: flex; align-items: center; background: #181825; border: 1px solid #313244; border-radius: 10px; padding: 0 12px; }
+.input-box span { color: var(--accent); font-weight: bold; }
+input { width: 100%; padding: 11px; background: transparent; border: none; color: white; font-size: 15px; outline: none; }
+
+.status-hint { font-size: 12px; margin-top: 5px; min-height: 16px; }
+.status-ok { color: #a6e3a1; }
+.status-err { color: #f38ba8; }
+
+button.primary-btn { width: 100%; padding: 12px; background: var(--accent); color: #11111b; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 5px; transition: 0.2s; }
+button.primary-btn:hover { filter: brightness(1.1); }
+button.secondary-btn { background: #313244; color: #cdd6f4; border: none; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; }
+button.danger-btn { width: 100%; padding: 10px; background: #f38ba8; color: #11111b; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; }
+#error-msg { color: #f38ba8; font-size: 13px; margin-top: 10px; text-align: center; min-height: 18px; }
+
+/* Основной экран iChat */
+#app-screen { display: none; width: 100%; max-width: 1100px; height: 92vh; background: #1e1e2e; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+
+/* Левая панель */
+.sidebar { width: 320px; background: #181825; border-right: 1px solid #313244; display: flex; flex-direction: column; }
+.sidebar-header { padding: 14px 16px; border-bottom: 1px solid #313244; display: flex; justify-content: space-between; align-items: center; }
+.profile-box { display: flex; align-items: center; gap: 10px; cursor: pointer; overflow: hidden; }
+.my-profile { font-size: 14px; font-weight: bold; color: #cdd6f4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.my-sub { font-size: 12px; color: var(--accent); }
+.icon-btn { background: #313244; border: none; border-radius: 10px; padding: 8px 10px; font-size: 16px; cursor: pointer; transition: 0.15s; }
+.icon-btn:hover { background: #45475a; }
+
+.search-box { padding: 12px; border-bottom: 1px solid #313244; }
+.search-box input { background: #1e1e2e; border: 1px solid #313244; border-radius: 10px; padding: 9px 12px; font-size: 14px; }
+
+.chat-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.section-title { font-size: 11px; text-transform: uppercase; color: #6c7086; padding: 8px 10px 4px; font-weight: bold; }
+.chat-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 10px; cursor: pointer; transition: 0.15s; }
+.chat-item:hover { background: #262637; }
+.chat-item.active { background: #313244; }
+.chat-info { display: flex; align-items: center; gap: 10px; overflow: hidden; }
+
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: #11111b; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; flex-shrink: 0; overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar.global { background: #f9e2af; }
+.avatar.large { width: 64px; height: 64px; font-size: 24px; }
+
+.chat-names { overflow: hidden; }
+.chat-title { font-size: 14px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-sub { font-size: 12px; color: #a6adc8; }
+.unread-dot { width: 10px; height: 10px; border-radius: 50%; background: #a6e3a1; display: none; flex-shrink: 0; }
+
+/* Правая область чата */
+.chat-area { flex: 1; display: flex; flex-direction: column; background: #1e1e2e; }
+.chat-header { background: #181825; padding: 14px 20px; border-bottom: 1px solid #313244; display: flex; align-items: center; justify-content: space-between; }
+.chat-header h3 { color: var(--accent); font-size: 16px; }
+.chat-header span { font-size: 12px; color: #a6adc8; }
+.online-text { color: #a6e3a1 !important; font-weight: bold; }
+
+#messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.msg { max-width: 72%; padding: 10px 14px; border-radius: 12px; background: #313244; align-self: flex-start; word-wrap: break-word; font-size: var(--msg-size); }
+.msg.my-msg { background: var(--accent); color: #11111b; align-self: flex-end; }
+.msg-header { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; margin-bottom: 4px; }
+.msg-author { font-weight: bold; color: #f9e2af; }
+.msg.my-msg .msg-author { color: #181825; }
+.msg-time { opacity: 0.7; font-size: 11px; }
+.msg-img { max-width: 280px; max-height: 280px; border-radius: 8px; margin-top: 6px; display: block; cursor: pointer; }
+
+#frozen-banner { background: #313244; color: #89dceb; text-align: center; padding: 14px; font-size: 13px; font-weight: bold; border-top: 1px solid #45475a; }
+
+.chat-input { display: flex; padding: 14px; background: #181825; border-top: 1px solid #313244; gap: 10px; align-items: center; }
+.chat-input input { background: #1e1e2e; border: 1px solid #313244; border-radius: 10px; }
+.chat-input button[type="submit"] { padding: 11px 22px; background: var(--accent); color: #11111b; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; }
+.attach-btn { background: #313244; color: #cdd6f4; border: none; border-radius: 10px; padding: 10px 13px; font-size: 16px; cursor: pointer; }
+.attach-btn:hover { background: #45475a; }
+
+/* Модальное окно настроек */
+.modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; justify-content: center; align-items: center; z-index: 100; }
+.modal-window { background: #1e1e2e; width: 100%; max-width: 520px; border-radius: 16px; overflow: hidden; box-shadow: 0 15px 40px rgba(0,0,0,0.6); border: 1px solid #313244; }
+.modal-header { background: #181825; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #313244; }
+.close-btn { background: none; border: none; color: #a6adc8; font-size: 18px; cursor: pointer; }
+.modal-tabs { display: flex; background: #181825; border-bottom: 1px solid #313244; }
+.m-tab { flex: 1; padding: 12px; background: none; border: none; color: #a6adc8; font-weight: bold; cursor: pointer; border-bottom: 2px solid transparent; }
+.m-tab.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
+.modal-body { padding: 20px; max-height: 70vh; overflow-y: auto; }
+
+.avatar-upload-row { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.hint-small { font-size: 12px; color: #6c7086; margin-top: 4px; }
+.divider { border: none; border-top: 1px solid #313244; margin: 18px 0; }
+
+.styled-select { width: 100%; padding: 11px; background: #181825; border: 1px solid #313244; border-radius: 10px; color: white; font-size: 14px; outline: none; }
+.color-picks { display: flex; gap: 12px; margin-top: 8px; }
+.color-dot { width: 32px; height: 32px; border-radius: 50%; cursor: pointer; border: 2px solid #181825; transition: transform 0.15s; }
+.color-dot:hover { transform: scale(1.15); border-color: white; }
+
+/* Админ-панель */
+.admin-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.admin-card { background: #181825; padding: 12px; border-radius: 10px; border: 1px solid #313244; display: flex; flex-direction: column; gap: 8px; }
+.admin-card-top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.admin-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.adm-btn { padding: 5px 10px; border: none; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; }
+.adm-freeze { background: #89dceb; color: #11111b; }
+.adm-ban { background: #f38ba8; color: #11111b; }
+.adm-ip { background: #fab387; color: #11111b; }
+.adm-ok { background: #a6e3a1; color: #11111b; }
