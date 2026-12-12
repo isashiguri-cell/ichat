@@ -115,3 +115,7 @@ button.danger-btn { width: 100%; padding: 10px; background: #f38ba8; color: #111
 .adm-ban { background: #f38ba8; color: #11111b; }
 .adm-ip { background: #fab387; color: #11111b; }
 .adm-ok { background: #a6e3a1; color: #11111b; }
+.msg, .msg-body, input {
+    direction: ltr !important;
+    unicode-bidi: isolate !important;
+}
