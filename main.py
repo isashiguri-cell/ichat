@@ -5,17 +5,67 @@ from pydantic import BaseModel
 import sqlite3, hashlib, secrets, random, time, json, re, os
 from datetime import datetime
 
+try:
+    import psycopg
+except ImportError:
+    psycopg = None
+
 app = FastAPI()
 os.makedirs("static/uploads", exist_ok=True)
 app.mount("/static", StaticFiles(directory="static"), name="static")
+
 DB_NAME = "messenger.db"
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+USE_PG = bool(DATABASE_URL and psycopg is not None)
+
+# === УНИВЕРСАЛЬНЫЙ АДАПТЕР БАЗЫ ДАННЫХ (PostgreSQL в облаке / SQLite на ПК) ===
+class UniversalCursor:
+    def __init__(self, cur, is_pg):
+        self.cur = cur
+        self.is_pg = is_pg
+
+    def execute(self, sql, params=()):
+        if self.is_pg:
+            # Адаптируем синтаксис SQLite под PostgreSQL
+            sql = sql.replace("?", "%s")
+            sql = sql.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
+            sql = re.sub(r"INSERT OR IGNORE INTO banned_ips\s*\(ip,\s*banned_at\)\s*VALUES\s*\(%s,\s*%s\)",
+                         "INSERT INTO banned_ips (ip, banned_at) VALUES (%s, %s) ON CONFLICT (ip) DO NOTHING", sql)
+        self.cur.execute(sql, params)
+        return self
+
+    def fetchone(self):
+        return self.cur.fetchone()
+
+    def fetchall(self):
+        return self.cur.fetchall()
+
+class UniversalDB:
+    def __init__(self):
+        self.is_pg = USE_PG
+        if self.is_pg:
+            self.conn = psycopg.connect(DATABASE_URL)
+        else:
+            self.conn = sqlite3.connect(DB_NAME)
+
+    def cursor(self):
+        return UniversalCursor(self.conn.cursor(), self.is_pg)
+
+    def commit(self):
+        self.conn.commit()
+
+    def close(self):
+        self.conn.close()
+
+def get_db():
+    return UniversalDB()
 
 ADMIN_USERNAMES = {"user", "ichat", "admin"}
 CAPTCHAS: dict[str, dict] = {}
 REG_ATTEMPTS: dict[str, list[float]] = {}
 
 def init_db():
-    conn = sqlite3.connect(DB_NAME)
+    conn = get_db()
     c = conn.cursor()
     c.execute("""CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -51,7 +101,7 @@ def get_dm_room(u1: str, u2: str) -> str:
     return f"dm:{pair[0]}:{pair[1]}"
 
 def is_ip_banned(ip: str) -> bool:
-    conn = sqlite3.connect(DB_NAME)
+    conn = get_db()
     res = conn.cursor().execute("SELECT 1 FROM banned_ips WHERE ip = ?", (ip,)).fetchone()
     conn.close()
     return res is not None
@@ -74,7 +124,6 @@ class AdminAction(BaseModel):
     target_username: str = ""
     target_ip: str = ""
     action: str
-
 @app.get("/api/check_username")
 async def check_username(u: str = "", current: str = ""):
     clean = re.sub(r"[^a-z0-9_]", "", u.strip().lower())
