@@ -256,6 +256,86 @@ async def get_admin_data(admin: str):
     conn.close()
     return {"users": users, "banned_ips": ips}
 
+@app.post("/api/upload/avatar")
+async def upload_avatar(username: str = Form(...), file: UploadFile = File(...)):
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Только картинки")
+    content = await file.read()
+    if len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Максимум 5 МБ")
+    ext = os.path.splitext(file.filename)[1].lower() or ".png"
+    fname = f"ava_{secrets.token_hex(8)}{ext}"
+    with open(os.path.join("static/uploads", fname), "wb") as f:
+        f.write(content)
+    url = f"/static/uploads/{fname}"
+    conn = sqlite3.connect(DB_NAME)
+    conn.cursor().execute("UPDATE users SET avatar_url = ? WHERE username = ?", (url, username))
+    conn.commit()
+    conn.close()
+    return {"avatar_url": url}
+
+@app.post("/api/upload/image")
+async def upload_chat_image(file: UploadFile = File(...)):
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Только картинки")
+    content = await file.read()
+    if len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Максимум 5 МБ")
+    ext = os.path.splitext(file.filename)[1].lower() or ".png"
+    fname = f"img_{secrets.token_hex(8)}{ext}"
+    with open(os.path.join("static/uploads", fname), "wb") as f:
+        f.write(content)
+    return {"image_url": f"/static/uploads/{fname}"}
+
+@app.get("/api/users/search")
+async def search_users(q: str = "", current: str = ""):
+    query = q.strip().lower().lstrip("@")
+    conn = sqlite3.connect(DB_NAME)
+    rows = conn.cursor().execute(
+        "SELECT username, display_name, avatar_url FROM users WHERE (username LIKE ? OR LOWER(display_name) LIKE ?) AND username != ? AND status != 'banned' LIMIT 15",
+        (f"%{query}%", f"%{query}%", current)
+    ).fetchall()
+    conn.close()
+    return [{"username": r[0], "display_name": r[1], "avatar_url": r[2], "online": r[0] in manager.active_users} for r in rows]
+
+@app.get("/api/dialogs/{username}")
+async def get_dialogs(username: str):
+    conn = sqlite3.connect(DB_NAME)
+    c = conn.cursor()
+    rooms = c.execute("SELECT DISTINCT room_id FROM messages WHERE room_id LIKE ?", (f"dm:%{username}%",)).fetchall()
+    partners = {p[2] if p[1] == username else p[1] for (r,) in rooms if len(p := r.split(":")) == 3 and username in (p[1], p[2])}
+    dialogs = []
+    for p in partners:
+        row = c.execute("SELECT display_name, avatar_url FROM users WHERE username = ?", (p,)).fetchone()
+        if row:
+            dialogs.append({"username": p, "display_name": row[0], "avatar_url": row[1], "online": p in manager.active_users})
+    conn.close()
+    return dialogs
+
+@app.get("/api/history")
+async def get_history(user: str, target: str = "global"):
+    room_id = "global" if target == "global" else get_dm_room(user, target)
+    conn = sqlite3.connect(DB_NAME)
+    rows = conn.cursor().execute(
+        "SELECT sender_username, sender_display, text, image_url, timestamp FROM messages WHERE room_id = ? ORDER BY id DESC LIMIT 60",
+        (room_id,)
+    ).fetchall()
+    conn.close()
+    return [{"room_id": room_id, "username": r[0], "display_name": r[1], "text": r[2], "image_url": r[3], "timestamp": r[4]} for r in reversed(rows)]
+
+@app.get("/api/admin/data")
+async def get_admin_data(admin: str):
+    conn = sqlite3.connect(DB_NAME)
+    c = conn.cursor()
+    row = c.execute("SELECT is_admin FROM users WHERE username = ?", (admin,)).fetchone()
+    if not row or row[0] != 1:
+        conn.close()
+        raise HTTPException(status_code=403, detail="Нет прав админа")
+    users = [{"username": r[0], "display_name": r[1], "is_admin": r[2], "status": r[3], "last_ip": r[4]} for r in c.execute("SELECT username, display_name, is_admin, status, last_ip FROM users ORDER BY id DESC").fetchall()]
+    ips = [{"ip": r[0], "banned_at": r[1]} for r in c.execute("SELECT ip, banned_at FROM banned_ips").fetchall()]
+    conn.close()
+    return {"users": users, "banned_ips": ips}
+
 @app.post("/api/admin/action")
 async def admin_action(data: AdminAction):
     conn = sqlite3.connect(DB_NAME)
